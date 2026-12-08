@@ -51,6 +51,61 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://track-hive.com/usps-status</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/in-transit-arriving-late</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/shipping-label-created-usps-awaiting-item</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/in-transit-to-next-facility</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/arrived-at-usps-regional-facility</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/out-for-delivery</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/delivered-but-not-received</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/notice-left</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/no-access-to-delivery-location</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/available-for-pickup</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://track-hive.com/usps-status/insufficient-address-return-to-sender</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://track-hive.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
