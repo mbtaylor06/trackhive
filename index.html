@@ -515,7 +515,7 @@
               <span class="font-display text-2xl font-bold text-white" aria-label="Step 2">2</span>
             </div>
             <h3 class="font-display font-semibold text-xl text-dark mb-2">We detect the carrier</h3>
-            <p class="text-gray-500 leading-[1.7]">TrackHive reads the number's format and instantly identifies whether it's USPS, FedEx, UPS, or DHL.</p>
+            <p class="text-gray-500 leading-[1.7]">TrackHive reads the number's format and instantly identifies the carrier, the likely service, and whether a digit looks mistyped.</p>
           </div>
 
           <div class="flex flex-col items-center text-center">
@@ -928,6 +928,272 @@
     const trackInput   = document.getElementById('tracking-input');
     const carrierHint  = document.getElementById('carrier-hint');
     const trackResults = document.getElementById('track-results');
+    // ── Tracking number decoders (run entirely in the browser) ───────────────
+    const USPS_URL = n => `https://tools.usps.com/go/TrackConfirmAction?tLabels=${n}`;
+    const STALL_TIP = 'No new scan for a while? USPS accepts a Missing Mail search request starting 7 days after the mailing date.';
+    const USPS_PREFIXES = {
+      '9400': { service:'USPS Ground Advantage', lead:'Most likely', basis:'USPS uses 9400 for its standard tracking label, which is most often a Ground Advantage package.', delivery:'2–5 business days', signature:'Not usually required', tip:STALL_TIP },
+      '9205': { service:'Priority Mail', lead:'Most likely', basis:'9205 is the prefix USPS publishes for Priority Mail.', delivery:'1–3 business days', signature:'Not usually required', tip:STALL_TIP },
+      '9405': { service:'Priority Mail', lead:'Most likely', basis:'9405 commonly appears on Priority Mail labels bought through online postage services.', delivery:'1–3 business days', signature:'Not usually required', tip:STALL_TIP },
+      '9270': { service:'Priority Mail Express', lead:'Most likely', basis:'9270 is the prefix USPS publishes for Priority Mail Express.', delivery:'1–3 days, money-back guarantee', signature:'Sometimes required', tip:'Arrived later than the guaranteed time? The sender can ask USPS for a postage refund.' },
+      '9407': { service:'Certified Mail', lead:'Most likely', basis:'9407 is the prefix USPS publishes for Certified Mail.', delivery:'Usually within 5 business days', signature:'Collected at delivery', tip:'Nobody home? The carrier leaves a notice and the post office holds the item for 15 days before returning it.' },
+      '9589': { service:'Certified Mail', lead:'Most likely', basis:'9589 commonly appears on Certified Mail forms from the post office.', delivery:'Usually within 5 business days', signature:'Collected at delivery', tip:'Nobody home? The carrier leaves a notice and the post office holds the item for 15 days before returning it.' },
+      '9202': { service:'Signature Confirmation', lead:'Most likely', basis:'9202 is the prefix USPS publishes for Signature Confirmation, an add-on to another mail class.', delivery:'Depends on the mail class', signature:'Required at delivery', tip:'Nobody home? The carrier leaves a notice so you can schedule redelivery or pick it up.' },
+      '9208': { service:'Registered Mail', lead:'Most likely', basis:'9208 is the prefix USPS publishes for Registered Mail.', delivery:'Slower than regular mail', signature:'Required at delivery', tip:'Registered Mail is logged by hand at each stop, so scans are sparse and long gaps are normal.' },
+      '9303': { service:'Collect on Delivery', lead:'Most likely', basis:'9303 is the prefix USPS publishes for Collect on Delivery Hold For Pickup.', delivery:'Held at the post office', signature:'Payment due at pickup', tip:'The recipient pays for the item when collecting it from the post office.' },
+    };
+    const S10_COUNTRIES = { CN:'China', GB:'the United Kingdom', DE:'Germany', JP:'Japan', CA:'Canada', FR:'France', AU:'Australia', KR:'South Korea', HK:'Hong Kong', SG:'Singapore', NL:'the Netherlands', IT:'Italy', ES:'Spain', IN:'India', MX:'Mexico', TW:'Taiwan', CH:'Switzerland', SE:'Sweden', IL:'Israel', TH:'Thailand' };
+    function mod10Valid(n) {
+      let sum = 0;
+      for (let i = n.length - 2, k = 0; i >= 0; i--, k++) sum += Number(n[i]) * (k % 2 ? 1 : 3);
+      return (10 - sum % 10) % 10 === Number(n[n.length - 1]);
+    }
+    function s10Valid(n) {
+      const w = [8,6,4,2,3,5,9,7];
+      let sum = 0;
+      for (let i = 0; i < 8; i++) sum += Number(n[2 + i]) * w[i];
+      let c = 11 - sum % 11;
+      c = c === 10 ? 0 : c === 11 ? 5 : c;
+      return c === Number(n[10]);
+    }
+    function decodeUSPS(raw) {
+      let n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      let zip = null, m;
+      // Barcode copies often carry a routing prefix: 420 + destination ZIP
+      if ((m = n.match(/^420(\d{5})(\d{4})?(9[1-5]\d{20}(?:\d{4})?)$/))) { zip = m[1]; n = m[3]; }
+      if (/^9[1-5]\d{20}(\d{4})?$/.test(n)) {
+        const p = USPS_PREFIXES[n.slice(0,4)];
+        const base = p || { service:'USPS package', lead:'This is a', basis:`The ${n.slice(0,4)} prefix isn't tied to one service in USPS's published examples. USPS tracking will show the exact mail class.`, delivery:'Depends on the mail class', signature:'Depends on the mail class', tip:STALL_TIP };
+        return { ...base, num:n, pretty:n.replace(/(.{4})/g,'$1 ').trim(), format:`${n.length}-digit domestic label`, check:mod10Valid(n), zip };
+      }
+      if (/^70\d{18}$/.test(n)) return { service:'Certified Mail', lead:'Most likely', basis:'20-digit numbers starting with 70 come from the green Certified Mail form used at the post office.', delivery:'Usually within 5 business days', signature:'Collected at delivery', tip:'Nobody home? The carrier leaves a notice and the post office holds the item for 15 days before returning it.', num:n, pretty:n.replace(/(.{4})/g,'$1 ').trim(), format:'20-digit Certified Mail form', check:null, zip };
+      if (/^9\d{19}$/.test(n)) return { service:'USPS package', lead:'This is a', basis:'20-digit USPS numbers don’t reveal the service on their own. USPS tracking will show the exact mail class.', delivery:'Depends on the mail class', signature:'Depends on the mail class', tip:STALL_TIP, num:n, pretty:n.replace(/(.{4})/g,'$1 ').trim(), format:'20-digit domestic label', check:null, zip };
+      if (/^82\d{8}$/.test(n)) return { service:'Global Express Guaranteed', lead:'Most likely', basis:'10-digit numbers starting with 82 are the format USPS publishes for Global Express Guaranteed.', delivery:'1–3 business days', signature:'Usually required', tip:'International shipments can pause in customs before the next scan appears.', num:n, pretty:n.replace(/^(\d{2})(\d{3})(\d{3})(\d{2})$/,'$1 $2 $3 $4'), format:'10-digit international label', check:null, zip };
+      if ((m = n.match(/^([A-Z])([A-Z])\d{9}([A-Z]{2})$/))) {
+        const fromUS = m[3] === 'US';
+        const kinds = {
+          E: { service: fromUS ? 'Priority Mail Express' : 'International express item', delivery: fromUS ? '1–3 days in the US · 3–5 business days abroad' : 'Varies by origin country', signature:'Often required' },
+          C: { service: fromUS ? 'Priority Mail International' : 'International parcel', delivery: fromUS ? '6–10 business days' : 'Varies by origin country', signature:'Sometimes required' },
+          R: { service:'Registered international mail', delivery:'Varies by destination', signature:'Required at delivery' },
+          L: { service:'Tracked international packet', delivery:'Varies by destination', signature:'Not usually required' },
+          U: { service:'International small packet', delivery:'Varies by destination', signature:'Not usually required' },
+        };
+        const k = kinds[m[1]] || { service:'International mail item', delivery:'Varies by destination', signature:'Depends on the service' };
+        const origin = fromUS ? 'the United States' : (S10_COUNTRIES[m[3]] || `country code ${m[3]}`);
+        return { ...k, lead:'Most likely', basis:`International numbers begin with a letter for the type of item (${m[1]}) and end with the country that issued them (${m[3]}). This one was sent from ${origin}${fromUS ? '' : ', and USPS handles delivery once it reaches the US'}.`, tip:'International items often show no new scans while they clear customs or change hands between postal services.', num:n, pretty:n.replace(/^(.{2})(.{3})(.{3})(.{3})(.{2})$/,'$1 $2 $3 $4 $5'), format:'13-character international label', check:s10Valid(n), zip };
+      }
+      return null;
+    }
+    const UPS_SERVICES = {
+      '01': ['Next Day Air', 'Next business day', 'Not usually required'],
+      '02': ['2nd Day Air', '2 business days', 'Not usually required'],
+      '03': ['Ground', '1–5 business days', 'Not usually required'],
+      '12': ['3 Day Select', '3 business days', 'Not usually required'],
+      '13': ['Next Day Air Saver', 'Next business day', 'Not usually required'],
+      '15': ['Next Day Air Early', 'Next business day, morning', 'Not usually required'],
+      '22': ['Ground return', '1–5 business days', 'Not usually required'],
+      '32': ['Next Day Air Early, collect on delivery', 'Next business day, morning', 'Payment due at delivery'],
+      '33': ['Next Day Air Early, Saturday, collect on delivery', 'Next day, including Saturday', 'Payment due at delivery'],
+      '41': ['Next Day Air Early, Saturday delivery', 'Next day, including Saturday', 'Not usually required'],
+      '42': ['Ground, signature required', '1–5 business days', 'Required at delivery'],
+      '44': ['Next Day Air, Saturday delivery', 'Next day, including Saturday', 'Not usually required'],
+      '66': ['Worldwide Express', '1–3 business days', 'Usually required'],
+      '72': ['Ground, collect on delivery', '1–5 business days', 'Payment due at delivery'],
+      '78': ['Ground return', '1–5 business days', 'Not usually required'],
+      '90': ['Ground return', '1–5 business days', 'Not usually required'],
+      'A0': ['Next Day Air Early, adult signature', 'Next business day, morning', 'Adult signature required'],
+      'A1': ['Next Day Air Early, Saturday, adult signature', 'Next day, including Saturday', 'Adult signature required'],
+      'A2': ['Next Day Air, adult signature', 'Next business day', 'Adult signature required'],
+      'A8': ['Ground, adult signature', '1–5 business days', 'Adult signature required'],
+      'A9': ['Next Day Air Early, adult signature, collect on delivery', 'Next business day, morning', 'Adult signature required'],
+      'AA': ['Next Day Air Early, Saturday, adult signature, collect on delivery', 'Next day, including Saturday', 'Adult signature required'],
+      'YW': ['SurePost', 'Usually 2–7 business days', 'Not usually required'],
+    };
+    const UPS_WAYBILL = { J:['Next Day Express','Next business day'], K:['Ground','1–5 business days'], V:['Worldwide Express Saver','1–3 business days'] };
+    function upsCheckValid(serial, check) {
+      let sum = 0;
+      for (let i = 0; i < serial.length; i++) {
+        const ch = serial[i];
+        const v = /\d/.test(ch) ? Number(ch) : (ch.charCodeAt(0) - 3) % 10;
+        sum += v * (i % 2 ? 2 : 1);
+      }
+      return (10 - sum % 10) % 10 === Number(check);
+    }
+    function decodeUPS(raw) {
+      const n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      let m;
+      if ((m = n.match(/^1Z([A-Z0-9]{6})([A-Z0-9]{2})([A-Z0-9]{7})(\d)$/))) {
+        const s = UPS_SERVICES[m[2]];
+        const tip = m[2] === 'YW'
+          ? 'SurePost packages are handed to USPS for the final delivery, so the last scans may show up on USPS tracking instead.'
+          : 'Missed the driver? UPS usually makes up to three delivery attempts before returning a package to the sender.';
+        return {
+          service: s ? `UPS ${s[0]}` : 'UPS package', lead: s ? 'Most likely' : 'This is a',
+          basis: s ? `Characters 9 and 10 of a UPS number are a service code. Yours is ${m[2]}, which UPS labels use for ${s[0]}.`
+                   : `Characters 9 and 10 of a UPS number are a service code. Yours is ${m[2]}, which isn't one we can name. UPS tracking will show the exact service.`,
+          delivery: s ? s[1] : 'Depends on the service', signature: s ? s[2] : 'Depends on the service',
+          third: ['Shipper account', m[1]], tip, num: n,
+          pretty: `1Z ${m[1].slice(0,3)} ${m[1].slice(3)} ${m[2]} ${m[3].slice(0,4)} ${m[3].slice(4)}${m[4]}`,
+          check: upsCheckValid(m[1] + m[2] + m[3], m[4]),
+        };
+      }
+      if ((m = n.match(/^([JKV])(\d{9})(\d)$/))) {
+        const s = UPS_WAYBILL[m[1]];
+        return {
+          service: `UPS ${s[0]}`, lead: 'Most likely',
+          basis: `This is an 11-character UPS waybill number. The opening letter ${m[1]} is used for ${s[0]}.`,
+          delivery: s[1], signature: 'Depends on the service', third: ['Format', '11-character waybill'],
+          tip: 'Missed the driver? UPS usually makes up to three delivery attempts before returning a package to the sender.',
+          num: n, pretty: `${m[1]} ${m[2].slice(0,3)} ${m[2].slice(3,6)} ${m[2].slice(6)} ${m[3]}`, check: upsCheckValid(m[2], m[3]),
+        };
+      }
+      return null;
+    }
+    const FEDEX_TIP = 'Won’t be home? FedEx Delivery Manager is free and lets you redirect a package to a FedEx location for pickup.';
+    function fedexWeightedValid(digits, weights) {
+      let sum = 0;
+      for (let i = 0; i < weights.length; i++) sum += Number(digits[i]) * weights[i];
+      return (sum % 11) % 10 === Number(digits[weights.length]);
+    }
+    function fedexMod10Valid(n) {
+      let sum = 0;
+      for (let i = 0; i < n.length - 1; i++) sum += Number(n[i]) * (i % 2 ? 3 : 1);
+      return (10 - sum % 10) % 10 === Number(n[n.length - 1]);
+    }
+    const group4 = s => s.replace(/(.{4})/g,'$1 ').trim();
+    function decodeFedEx(raw) {
+      const n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      if (/^\d{12}$/.test(n)) return {
+        service: 'FedEx Express or Ground', lead: 'Either',
+        basis: '12 digits is FedEx’s standard tracking number. It is used across Express, Ground and Home Delivery, so the number alone doesn’t reveal the speed. FedEx tracking will show the exact service.',
+        delivery: 'Depends on the service', signature: 'Depends on the service', third: ['Format', '12-digit standard number'],
+        tip: FEDEX_TIP, num: n, pretty: group4(n), check: fedexWeightedValid(n, [3,1,7,3,1,7,3,1,7,3,1]),
+      };
+      if (/^\d{15}$/.test(n)) return {
+        service: 'FedEx Ground', lead: 'Most likely',
+        basis: '15-digit numbers come from the FedEx Ground network, which also carries FedEx Home Delivery.',
+        delivery: '1–5 business days in the contiguous US', signature: 'Not usually required', third: ['Format', '15-digit Ground number'],
+        tip: FEDEX_TIP, num: n, pretty: group4(n), check: fedexMod10Valid(n),
+      };
+      if (/^96\d{20}$/.test(n)) return {
+        service: 'FedEx Ground', lead: 'Most likely',
+        basis: 'The opening 96 marks a FedEx Ground shipping label. The digits that follow identify the shipper and the individual package.',
+        delivery: '1–5 business days in the contiguous US', signature: 'Not usually required', third: ['Shipper ID', n.slice(7,14)],
+        tip: FEDEX_TIP, num: n, pretty: group4(n), check: fedexMod10Valid(n.slice(7)),
+      };
+      if (/^\d{34}$/.test(n)) {
+        const ground = n.startsWith('96');
+        const short = n.slice(22);
+        return {
+          service: ground ? 'FedEx Ground' : 'FedEx Express', lead: 'Most likely',
+          basis: `This is the full 34-digit barcode from a FedEx label. The last 12 digits (${group4(short)}) are the tracking number, which is what we send to FedEx.`,
+          delivery: ground ? '1–5 business days in the contiguous US' : 'Depends on the service', signature: ground ? 'Not usually required' : 'Depends on the service',
+          third: ground ? ['Format', '34-digit Ground barcode'] : ['Destination ZIP', n.slice(15,20)],
+          tip: FEDEX_TIP, num: short, pretty: group4(short), check: fedexWeightedValid(n.slice(20), [1,7,3,1,7,3,1,7,3,1,7,3,1]),
+        };
+      }
+      if (/^\d{20}$/.test(n)) return {
+        service: 'FedEx Ground Economy', lead: 'Most likely',
+        basis: '20-digit FedEx numbers are commonly used for Ground Economy, the service formerly called SmartPost. FedEx tracking will confirm the exact service.',
+        delivery: '2–7 business days', signature: 'Not usually required', third: ['Format', '20-digit number'],
+        tip: FEDEX_TIP, num: n, pretty: group4(n), check: null,
+      };
+      return null;
+    }
+    const DHL_CUSTOMS_TIP = 'International shipments can pause for customs. If duties or taxes are due, DHL contacts the recipient to pay before delivery.';
+    function decodeDHL(raw) {
+      const n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      let m;
+      if (/^\d{10,11}$/.test(n)) {
+        const body = n.slice(0,-1), check = Number(n.slice(-1));
+        return {
+          service: 'DHL Express', lead: 'Most likely',
+          basis: `${n.length}-digit all-number waybills are the format DHL Express uses for its international courier service.`,
+          delivery: 'Usually 1–3 business days', signature: 'Usually required', third: ['Format', `${n.length}-digit Express waybill`],
+          tip: DHL_CUSTOMS_TIP, num: n, pretty: n.replace(/^(\d{2,3})(\d{4})(\d{4})$/,'$1 $2 $3'), check: Number(BigInt(body) % 7n) === check,
+        };
+      }
+      if ((m = n.match(/^(J[A-Z]{1,3})\d{9,18}$/))) return {
+        service: 'DHL Express or Parcel piece', lead: 'This is a',
+        basis: `Numbers starting with ${m[1]} are piece numbers. Each box in a DHL shipment gets its own, so a multi-box order has several of these under one waybill.`,
+        delivery: 'Depends on the service', signature: 'Depends on the service', third: ['Format', 'DHL piece number'],
+        tip: DHL_CUSTOMS_TIP, num: n, pretty: n, check: null,
+      };
+      if (/^3S[A-Z0-9]{8,}$/.test(n)) return {
+        service: 'DHL Parcel', lead: 'Most likely',
+        basis: 'Numbers starting with 3S come from DHL Parcel, the ground network DHL runs in Europe.',
+        delivery: 'Varies by country', signature: 'Depends on the service', third: ['Format', 'DHL Parcel number'],
+        tip: 'DHL Parcel shipments are tracked by the DHL business in the country of origin, so updates can lag when a package crosses a border.', num: n, pretty: n, check: null,
+      };
+      if (/^(GM|LX|RX|UV|CN|SG|TH|IN|HK|MY)(?=[0-9A-Z]*\d)[0-9A-Z]{10,39}$/.test(n) || /^\d{14}$/.test(n)) return {
+        service: 'DHL eCommerce', lead: 'Most likely',
+        basis: /^\d{14}$/.test(n) ? '14-digit all-number IDs are a DHL eCommerce format, the economy service used by many online stores.' : `Numbers starting with ${n.slice(0,2)} are a DHL eCommerce format, the economy service used by many online stores.`,
+        delivery: 'Slower than Express', signature: 'Not usually required', third: ['Format', 'DHL eCommerce number'],
+        tip: 'DHL eCommerce often hands packages to the local postal service for the last leg. In the US that is USPS, so final scans may appear there.', num: n, pretty: n, check: null,
+      };
+      return null;
+    }
+    const DECODERS = { ups: decodeUPS, usps: decodeUSPS, fedex: decodeFedEx, dhl: decodeDHL };
+    function decodeAny(raw) {
+      const n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      const detected = detectCarrier(raw);
+      // Start with the detected carrier, then try the rest (some formats are only known to the decoders)
+      let order = Object.keys(DECODERS);
+      if (detected) order = [detected.key, ...order.filter(k => k !== detected.key)];
+      if (/^70\d{18}$/.test(n)) order = ['usps', ...order.filter(k => k !== 'usps')];
+      for (const key of order) {
+        const d = DECODERS[key](raw);
+        if (d) return { ...d, carrier: key };
+      }
+      return null;
+    }
+    function decoderCard(d) {
+      const c = CARRIERS[d.carrier];
+      const pill = d.check === true
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0" style="background:#DCFCE7;color:#15803D"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2L9.5 3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Check digit passes</span>`
+        : d.check === false
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0" style="background:#FEF3C7;color:#92400E"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 3v3.5M6 8.8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Possible typo</span>`
+        : '';
+      const typo = d.check === false
+        ? `<p class="mt-4 text-sm leading-relaxed rounded-xl px-4 py-3" style="background:#FFFBEB;color:#92400E">The last digit doesn't match the rest of the number, which usually means one character was mistyped. Compare it with your receipt or email, or try it on ${c.name} anyway.</p>` : '';
+      const fact = (label, value) => `<div class="bg-surface rounded-xl px-4 py-3"><dt class="text-[11px] text-gray-400 font-semibold uppercase tracking-wider mb-1">${label}</dt><dd class="text-sm font-semibold text-dark leading-snug">${value}</dd></div>`;
+      const facts = [fact('Typical delivery', d.delivery), fact('Signature', d.signature), fact(...(d.third || [d.zip ? 'Destination ZIP' : 'Format', d.zip || d.format]))].join('');
+      return `<div class="fade-up bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden">
+        <div class="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background:${c.badgeBg};color:${c.badgeText}">${c.name}</span>
+            <code class="text-sm font-mono text-gray-700 truncate">${d.pretty}</code>
+          </div>
+          ${pill}
+        </div>
+        <div class="px-5 pt-5 pb-5">
+          <p class="text-[11px] text-brand font-semibold uppercase tracking-wider mb-1.5">What this number tells you</p>
+          <h2 class="font-display text-2xl font-semibold text-dark tracking-tight leading-snug"><span class="text-gray-400 font-normal">${d.lead}</span> ${d.service}</h2>
+          <p class="mt-2 text-sm text-gray-500 leading-[1.7]">${d.basis}</p>
+          ${typo}
+          <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">${facts}</dl>
+          <div class="mt-4 flex items-start gap-3 rounded-xl border border-gray-100 px-4 py-3">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" class="shrink-0 mt-0.5" aria-hidden="true"><circle cx="9" cy="9" r="7.25" stroke="#1A54D6" stroke-width="1.5"/><path d="M9 8.2v4M9 5.6h.01" stroke="#1A54D6" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <p class="text-sm text-gray-600 leading-relaxed"><span class="font-semibold text-dark">Good to know.</span> ${d.tip}</p>
+          </div>
+        </div>
+        <div class="px-5 py-4 bg-surface border-t border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+          <p class="text-xs text-gray-400 leading-relaxed sm:max-w-sm">Decoded in your browser from the number's format. Live status and location come from ${c.name}.</p>
+          <a href="${c.url(d.num)}" target="_blank" rel="noopener noreferrer" class="lift inline-flex items-center justify-center gap-2 bg-brand text-white text-sm font-semibold px-5 py-3 rounded-xl hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 shrink-0">
+            See live status on ${c.name} <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>`;
+    }
+    let shownNum = null;
+    function showDecoded(d) {
+      if (shownNum !== d.num) { trackResults.innerHTML = decoderCard(d); shownNum = d.num; }
+      trackResults.classList.remove('hidden');
+    }
+    function hideDecoded() { if (shownNum) { trackResults.classList.add('hidden'); shownNum = null; } }
+    function logEvent(name, params) { if (typeof gtag === 'function') gtag('event', name, params); }
+    trackInput.addEventListener('input', () => { if (!trackInput.value.trim()) hideDecoded(); });
+
 
     trackInput.addEventListener('input', () => {
       const v = trackInput.value.trim();
@@ -936,6 +1202,14 @@
         carrierHint.className = 'mt-3 text-sm text-gray-400 h-5 transition-all duration-200';
         return;
       }
+      const d = decodeAny(v);
+      if (d) {
+        carrierHint.textContent = `\u2713 ${CARRIERS[d.carrier].name} number recognized \u2014 decoded below`;
+        carrierHint.className = 'mt-3 text-sm font-semibold text-brand h-5';
+        showDecoded(d);
+        return;
+      }
+      hideDecoded();
       const c = detectCarrier(v);
       if (c) {
         carrierHint.textContent = `✓ Detected: ${c.name}`;
@@ -953,6 +1227,18 @@
       e.preventDefault();
       const v = trackInput.value.trim();
       if (!v) return;
+
+      const decoded = decodeAny(v);
+      if (decoded) {
+        const dc = CARRIERS[decoded.carrier];
+        saveToHistory(decoded.num, dc.name);
+        window.open(dc.url(decoded.num), '_blank', 'noopener,noreferrer');
+        showDecoded(decoded);
+        logEvent(`${decoded.carrier}_decode`, { service: decoded.service, check_digit: String(decoded.check), page: 'home' });
+        trackResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      shownNum = null;
 
       const carrier = detectCarrier(v);
       if (carrier) {

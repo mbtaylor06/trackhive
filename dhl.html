@@ -13,13 +13,13 @@
     gtag('config', 'G-8K739N2CZ5');
   </script>
   <title>DHL Package Tracking — Track Any DHL Shipment | TrackHive</title>
-  <meta name="description" content="Track any DHL package for free. Enter your tracking number and TrackHive opens the official DHL tracking page with it pre-filled — no account needed.">
+  <meta name="description" content="Free DHL tracking number lookup. See what your number reveals — the DHL service and a typo check — then open official DHL tracking for live status.">
   <meta name="keywords" content="DHL tracking, track DHL package, DHL Express tracking, DHL eCommerce tracking, JD tracking number, DHL international tracking, free DHL tracker">
   <meta name="robots" content="index, follow">
 
   <!-- Open Graph -->
   <meta property="og:title" content="DHL Package Tracking — TrackHive">
-  <meta property="og:description" content="Track any DHL package for free. Enter your tracking number and TrackHive opens the official DHL tracking page with it pre-filled — no account needed.">
+  <meta property="og:description" content="Free DHL tracking number lookup. See what your number reveals — the DHL service and a typo check — then open official DHL tracking for live status.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://track-hive.com/dhl">
   <meta property="og:site_name" content="TrackHive">
@@ -27,7 +27,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DHL Package Tracking — TrackHive">
-  <meta name="twitter:description" content="Enter your DHL tracking number and jump straight to the official DHL tracking page. Free, no account needed.">
+  <meta name="twitter:description" content="Decode your DHL tracking number, then open official DHL tracking for live status. Free, no account needed.">
 
   <link rel="canonical" href="https://track-hive.com/dhl">
 
@@ -71,7 +71,7 @@
       {
         "@type": "WebPage",
         "name": "DHL Package Tracking — TrackHive",
-        "description": "Track any DHL package for free. Enter your tracking number and TrackHive opens the official DHL tracking page with it pre-filled — no account needed.",
+        "description": "Free DHL tracking number lookup. See what your number reveals — the DHL service and a typo check — then open official DHL tracking for live status.",
         "url": "https://trackhive.app/dhl",
         "isPartOf": { "@type": "WebSite", "name": "TrackHive", "url": "https://trackhive.app" }
       },
@@ -220,7 +220,7 @@
         </h1>
 
         <p class="text-lg md:text-xl text-gray-500 leading-[1.7] max-w-xl mx-auto mb-10">
-          Enter your DHL tracking number below. Works with <strong class="text-gray-700 font-semibold">DHL Express</strong>, DHL eCommerce, and international DHL shipments from over 220 countries.
+          Enter your DHL tracking number below. Works with <strong class="text-gray-700 font-semibold">DHL Express</strong>, DHL eCommerce, and international DHL shipments from over 220 countries. We'll show what the number reveals, then open official DHL tracking for live status.
         </p>
 
         <!-- Track form -->
@@ -234,7 +234,7 @@
               type="text"
               id="tracking-input"
               name="tracking"
-              placeholder="1234567890 or JD014600006432234935"
+              placeholder="1234567891 or JD014600006432234935"
               class="track-input w-full pl-11 pr-4 py-3.5 rounded-xl bg-surface text-dark text-base placeholder-gray-400 border border-transparent transition-colors"
               autocomplete="off"
               spellcheck="false"
@@ -256,7 +256,7 @@
         <div id="track-results" class="mt-6 max-w-2xl mx-auto text-left hidden" aria-live="polite"></div>
 
         <!-- Trust note -->
-        <p class="mt-10 text-xs text-gray-400">Free &middot; No account required &middot; Opens directly on DHL.com</p>
+        <p class="mt-10 text-xs text-gray-400">Free &middot; No account required &middot; Decoded in your browser &middot; Live status on DHL.com</p>
       </div>
     </section>
 
@@ -279,7 +279,7 @@
             <p class="text-sm text-gray-500 leading-relaxed mb-4">DHL Express waybill numbers are purely numeric — typically 10 digits, sometimes 11. These are the most common format for international DHL Express shipments worldwide.</p>
             <div class="bg-white rounded-xl p-3.5 border border-gray-100">
               <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Example</p>
-              <code class="text-sm text-brand font-mono">1234567890</code>
+              <code class="text-sm text-brand font-mono">1234567891</code>
             </div>
           </article>
 
@@ -813,9 +813,92 @@
       </div>`;
     }
     const trackForm=document.getElementById('track-form'),trackInput=document.getElementById('tracking-input'),carrierHint=document.getElementById('carrier-hint'),trackResults=document.getElementById('track-results');
+    // ── DHL tracking number decoder (runs entirely in the browser) ──
+    const DHL_CUSTOMS_TIP = 'International shipments can pause for customs. If duties or taxes are due, DHL contacts the recipient to pay before delivery.';
+    function decodeNumber(raw) {
+      const n = raw.replace(/[\s\-]/g,'').toUpperCase();
+      let m;
+      if (/^\d{10,11}$/.test(n)) {
+        const body = n.slice(0,-1), check = Number(n.slice(-1));
+        return {
+          service: 'DHL Express', lead: 'Most likely',
+          basis: `${n.length}-digit all-number waybills are the format DHL Express uses for its international courier service.`,
+          delivery: 'Usually 1–3 business days', signature: 'Usually required', third: ['Format', `${n.length}-digit Express waybill`],
+          tip: DHL_CUSTOMS_TIP, num: n, pretty: n.replace(/^(\d{2,3})(\d{4})(\d{4})$/,'$1 $2 $3'), check: Number(BigInt(body) % 7n) === check,
+        };
+      }
+      if ((m = n.match(/^(J[A-Z]{1,3})\d{9,18}$/))) return {
+        service: 'DHL Express or Parcel piece', lead: 'This is a',
+        basis: `Numbers starting with ${m[1]} are piece numbers. Each box in a DHL shipment gets its own, so a multi-box order has several of these under one waybill.`,
+        delivery: 'Depends on the service', signature: 'Depends on the service', third: ['Format', 'DHL piece number'],
+        tip: DHL_CUSTOMS_TIP, num: n, pretty: n, check: null,
+      };
+      if (/^3S[A-Z0-9]{8,}$/.test(n)) return {
+        service: 'DHL Parcel', lead: 'Most likely',
+        basis: 'Numbers starting with 3S come from DHL Parcel, the ground network DHL runs in Europe.',
+        delivery: 'Varies by country', signature: 'Depends on the service', third: ['Format', 'DHL Parcel number'],
+        tip: 'DHL Parcel shipments are tracked by the DHL business in the country of origin, so updates can lag when a package crosses a border.', num: n, pretty: n, check: null,
+      };
+      if (/^(GM|LX|RX|UV|CN|SG|TH|IN|HK|MY)(?=[0-9A-Z]*\d)[0-9A-Z]{10,39}$/.test(n) || /^\d{14}$/.test(n)) return {
+        service: 'DHL eCommerce', lead: 'Most likely',
+        basis: /^\d{14}$/.test(n) ? '14-digit all-number IDs are a DHL eCommerce format, the economy service used by many online stores.' : `Numbers starting with ${n.slice(0,2)} are a DHL eCommerce format, the economy service used by many online stores.`,
+        delivery: 'Slower than Express', signature: 'Not usually required', third: ['Format', 'DHL eCommerce number'],
+        tip: 'DHL eCommerce often hands packages to the local postal service for the last leg. In the US that is USPS, so final scans may appear there.', num: n, pretty: n, check: null,
+      };
+      return null;
+    }
+    function decoderCard(d) {
+      const c = CARRIERS[PAGE_CARRIER];
+      const pill = d.check === true
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0" style="background:#DCFCE7;color:#15803D"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2L9.5 3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Check digit passes</span>`
+        : d.check === false
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0" style="background:#FEF3C7;color:#92400E"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 3v3.5M6 8.8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Possible typo</span>`
+        : '';
+      const typo = d.check === false
+        ? `<p class="mt-4 text-sm leading-relaxed rounded-xl px-4 py-3" style="background:#FFFBEB;color:#92400E">The last digit doesn't match the rest of the number, which usually means one character was mistyped. Compare it with your receipt or email, or try it on ${c.name} anyway.</p>` : '';
+      const fact = (label, value) => `<div class="bg-surface rounded-xl px-4 py-3"><dt class="text-[11px] text-gray-400 font-semibold uppercase tracking-wider mb-1">${label}</dt><dd class="text-sm font-semibold text-dark leading-snug">${value}</dd></div>`;
+      const facts = [fact('Typical delivery', d.delivery), fact('Signature', d.signature), fact(d.third[0], d.third[1])].join('');
+      return `<div class="fade-up bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden">
+        <div class="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold shrink-0" style="background:${c.badgeBg};color:${c.badgeText}">${c.name}</span>
+            <code class="text-sm font-mono text-gray-700 truncate">${d.pretty}</code>
+          </div>
+          ${pill}
+        </div>
+        <div class="px-5 pt-5 pb-5">
+          <p class="text-[11px] text-brand font-semibold uppercase tracking-wider mb-1.5">What this number tells you</p>
+          <h2 class="font-display text-2xl font-semibold text-dark tracking-tight leading-snug"><span class="text-gray-400 font-normal">${d.lead}</span> ${d.service}</h2>
+          <p class="mt-2 text-sm text-gray-500 leading-[1.7]">${d.basis}</p>
+          ${typo}
+          <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">${facts}</dl>
+          <div class="mt-4 flex items-start gap-3 rounded-xl border border-gray-100 px-4 py-3">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" class="shrink-0 mt-0.5" aria-hidden="true"><circle cx="9" cy="9" r="7.25" stroke="#1A54D6" stroke-width="1.5"/><path d="M9 8.2v4M9 5.6h.01" stroke="#1A54D6" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <p class="text-sm text-gray-600 leading-relaxed"><span class="font-semibold text-dark">Good to know.</span> ${d.tip}</p>
+          </div>
+        </div>
+        <div class="px-5 py-4 bg-surface border-t border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+          <p class="text-xs text-gray-400 leading-relaxed sm:max-w-sm">Decoded in your browser from the number's format. Live status and location come from ${c.name}.</p>
+          <a href="${c.url(d.num)}" target="_blank" rel="noopener noreferrer" class="lift inline-flex items-center justify-center gap-2 bg-brand text-white text-sm font-semibold px-5 py-3 rounded-xl hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 shrink-0">
+            See live status on ${c.name} <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>`;
+    }
+    let shownNum = null;
+    function showDecoded(d) {
+      if (shownNum !== d.num) { trackResults.innerHTML = decoderCard(d); shownNum = d.num; }
+      trackResults.classList.remove('hidden');
+    }
+    function hideDecoded() { if (shownNum) { trackResults.classList.add('hidden'); shownNum = null; } }
+    function logEvent(name, params) { if (typeof gtag === 'function') gtag('event', name, params); }
+    trackInput.addEventListener('input', () => { if (!trackInput.value.trim()) hideDecoded(); });
     trackInput.addEventListener('input',()=>{
       const v=trackInput.value.trim();
       if(!v){carrierHint.textContent='Enter your tracking number above';carrierHint.className='mt-3 text-sm text-gray-400 h-5';return;}
+      const d = decodeNumber(v);
+      if (d) { carrierHint.textContent='\u2713 DHL number recognized \u2014 decoded below'; carrierHint.className='mt-3 text-sm font-semibold text-brand h-5'; showDecoded(d); return; }
+      hideDecoded();
       const c=detectCarrier(v);
       if(c){carrierHint.textContent=`✓ Detected: ${c.name}`;carrierHint.className='mt-3 text-sm font-semibold text-brand h-5';}
       else if(v.replace(/[\s\-]/g,'').length>=8){carrierHint.textContent='Carrier not yet recognized — keep typing or check the number';carrierHint.className='mt-3 text-sm text-amber-500 h-5';}
@@ -825,6 +908,15 @@
       e.preventDefault();
       const v=trackInput.value.trim();if(!v)return;
       const clean=v.replace(/[\s\-]/g,'').toUpperCase();
+      const decoded = decodeNumber(v);
+      if (decoded) {
+        window.open(CARRIERS[PAGE_CARRIER].url(decoded.num), '_blank', 'noopener,noreferrer');
+        showDecoded(decoded);
+        logEvent('dhl_decode', { service: decoded.service, check_digit: String(decoded.check) });
+        trackResults.scrollIntoView({behavior:'smooth',block:'nearest'});
+        return;
+      }
+      shownNum = null;
       const detected=detectCarrier(v);
       const fallback=CARRIERS[PAGE_CARRIER];
       const useCarrier=detected||{...fallback,key:PAGE_CARRIER,cleanNum:clean};
