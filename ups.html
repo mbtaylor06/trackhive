@@ -13,13 +13,13 @@
     gtag('config', 'G-8K739N2CZ5');
   </script>
   <title>UPS Package Tracking — Track Any UPS Shipment | TrackHive</title>
-  <meta name="description" content="Track any UPS package for free. Enter your UPS tracking number for live status, estimated delivery, and full scan history — no account needed.">
+  <meta name="description" content="Track any UPS package for free. Enter your tracking number and TrackHive opens the official UPS tracking page with it pre-filled — no account needed.">
   <meta name="keywords" content="UPS tracking, track UPS package, UPS shipment tracking, 1Z tracking number, UPS Ground tracking, UPS Next Day Air, UPS SurePost, free UPS tracker">
   <meta name="robots" content="index, follow">
 
   <!-- Open Graph -->
   <meta property="og:title" content="UPS Package Tracking — TrackHive">
-  <meta property="og:description" content="Track any UPS package for free. Live status, estimated delivery, and full scan history — no account needed.">
+  <meta property="og:description" content="Track any UPS package for free. Enter your tracking number and TrackHive opens the official UPS tracking page with it pre-filled — no account needed.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://track-hive.com/ups">
   <meta property="og:site_name" content="TrackHive">
@@ -27,7 +27,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="UPS Package Tracking — TrackHive">
-  <meta name="twitter:description" content="Track any UPS package for free. Live status and full scan history — no account needed.">
+  <meta name="twitter:description" content="Enter your UPS tracking number and jump straight to the official UPS tracking page. Free, no account needed.">
 
   <link rel="canonical" href="https://track-hive.com/ups">
 
@@ -71,7 +71,7 @@
       {
         "@type": "WebPage",
         "name": "UPS Package Tracking — TrackHive",
-        "description": "Track any UPS package for free. Enter your UPS tracking number for live status, estimated delivery, and full scan history.",
+        "description": "Track any UPS package for free. Enter your tracking number and TrackHive opens the official UPS tracking page with it pre-filled — no account needed.",
         "url": "https://trackhive.app/ups",
         "isPartOf": { "@type": "WebSite", "name": "TrackHive", "url": "https://trackhive.app" }
       },
@@ -512,7 +512,7 @@
               Track 20 packages<br>in a single paste
             </h2>
             <p class="text-gray-500 text-lg leading-[1.7] mb-6">
-              Managing a stack of orders? Paste up to 20 tracking numbers — one per line — and see all statuses in one view. Mix USPS, FedEx, UPS, and DHL freely; we'll sort them out.
+              Managing a stack of orders? Paste up to 20 tracking numbers — one per line — and get every carrier identified with a link to its official tracking page. Mix USPS, FedEx, UPS, and DHL freely; we'll sort them out.
             </p>
             <ul class="space-y-3 mb-8" role="list">
               <li class="flex items-center gap-3 text-gray-600">
@@ -536,7 +536,7 @@
           <div id="bulk-form" class="bg-surface rounded-2xl shadow-card p-6">
             <label for="bulk-input" class="block text-sm font-semibold text-dark mb-1">Bulk Track Packages</label>
             <p class="text-xs text-gray-400 mb-3" id="bulk-desc">One tracking number per line &mdash; up to 20</p>
-            <textarea id="bulk-input" aria-describedby="bulk-desc" placeholder="9400111899223397557318&#10;1Z999AA10123456784&#10;449044304137821&#10;7489572457..." rows="9" class="w-full px-4 py-3 bg-white rounded-xl text-sm text-dark placeholder-gray-400 border border-gray-200 hover:border-gray-300 focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/15 resize-none font-mono leading-relaxed transition-colors" spellcheck="false"></textarea>
+            <textarea id="bulk-input" aria-describedby="bulk-desc" placeholder="9400111899223397557317&#10;1Z999AA10123456784&#10;449044304137821&#10;7489572457..." rows="9" class="w-full px-4 py-3 bg-white rounded-xl text-sm text-dark placeholder-gray-400 border border-gray-200 hover:border-gray-300 focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/15 resize-none font-mono leading-relaxed transition-colors" spellcheck="false"></textarea>
             <button id="bulk-track-btn" class="lift mt-4 w-full inline-flex items-center justify-center gap-2 bg-brand text-white font-semibold py-3.5 rounded-xl hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
               Track All Packages
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M13 8L9.5 4M13 8L9.5 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -860,7 +860,7 @@
       const batch = lines.slice(0,20);
       const cards = batch.map(num => resultCard(num, detectCarrier(num), null)).join('');
       const extra = lines.length>20 ? `<p class="text-xs text-amber-500 text-center pt-1">Showing first 20 of ${lines.length} numbers.</p>` : '';
-      bulkResults.innerHTML=`<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} package${batch.length!==1?'s':''} found:</p>${cards}${extra}`;
+      bulkResults.innerHTML=`<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} tracking number${batch.length!==1?'s':''}:</p>${cards}${extra}`;
       bulkResults.classList.remove('hidden');
     });
 

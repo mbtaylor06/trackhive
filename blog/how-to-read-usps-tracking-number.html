@@ -190,18 +190,18 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
-              <tr><td class="px-5 py-3"><code>9400</code></td><td class="px-5 py-3 text-gray-600">USPS Tracking / Priority Mail</td></tr>
-              <tr><td class="px-5 py-3"><code>9205</code></td><td class="px-5 py-3 text-gray-600">Priority Mail Express</td></tr>
-              <tr><td class="px-5 py-3"><code>9261</code></td><td class="px-5 py-3 text-gray-600">First-Class Package Service</td></tr>
-              <tr><td class="px-5 py-3"><code>9274</code> / <code>9300</code></td><td class="px-5 py-3 text-gray-600">Certified Mail</td></tr>
-              <tr><td class="px-5 py-3"><code>9202</code> / <code>9203</code></td><td class="px-5 py-3 text-gray-600">Signature Confirmation</td></tr>
-              <tr><td class="px-5 py-3"><code>9200</code></td><td class="px-5 py-3 text-gray-600">Media Mail</td></tr>
+              <tr><td class="px-5 py-3"><code>9400</code></td><td class="px-5 py-3 text-gray-600">USPS Tracking (most often Ground Advantage)</td></tr>
+              <tr><td class="px-5 py-3"><code>9205</code> / <code>9405</code></td><td class="px-5 py-3 text-gray-600">Priority Mail</td></tr>
+              <tr><td class="px-5 py-3"><code>9270</code></td><td class="px-5 py-3 text-gray-600">Priority Mail Express</td></tr>
+              <tr><td class="px-5 py-3"><code>9407</code> / <code>9589</code></td><td class="px-5 py-3 text-gray-600">Certified Mail</td></tr>
+              <tr><td class="px-5 py-3"><code>9202</code></td><td class="px-5 py-3 text-gray-600">Signature Confirmation</td></tr>
+              <tr><td class="px-5 py-3"><code>9208</code></td><td class="px-5 py-3 text-gray-600">Registered Mail</td></tr>
             </tbody>
           </table>
         </div>
 
         <p>
-          For example, if your tracking number starts with <code>9400</code>, you're most likely looking at a standard USPS Tracking or Priority Mail shipment. If it starts with <code>9205</code>, it was sent Priority Mail Express — the fastest USPS domestic service.
+          For example, if your tracking number starts with <code>9400</code>, you're most likely looking at a standard USPS Tracking label, usually a Ground Advantage package. If it starts with <code>9270</code>, it was most likely sent Priority Mail Express — the fastest USPS domestic service. Treat the prefix as a strong hint rather than a guarantee: the USPS tracking page shows the exact service.
         </p>
 
         <h3>2. International: Two letters + 9 digits + "US"</h3>
@@ -229,14 +229,14 @@
           Let's look at a typical domestic tracking number and what each section means:
         </p>
         <div class="code-block">
-          <code>9400 1118 9922 3397 5573 18</code>
+          <code>9400 1118 9922 3397 5573 17</code>
         </div>
         <ul>
           <li><strong>94</strong> — Application identifier (tells USPS systems this is a tracking barcode)</li>
           <li><strong>00</strong> — Service type code (USPS Tracking)</li>
           <li><strong>111899</strong> — Mailer ID (identifies the company or individual who sent it)</li>
           <li><strong>22339755731</strong> — Serial number (unique to this specific package)</li>
-          <li><strong>8</strong> — Check digit (calculated from the other digits to catch scan errors)</li>
+          <li><strong>7</strong> — Check digit (calculated from the other digits to catch scan errors)</li>
         </ul>
         <p>
           You don't need to memorize these sections — the main takeaway is that the first 4 digits tell you the service, and the rest uniquely identify your package.

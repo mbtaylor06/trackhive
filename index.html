@@ -89,7 +89,7 @@
           {
             "@type": "Question",
             "name": "Can I track multiple packages at once?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Use the Bulk Tracking section to paste up to 20 tracking numbers at once — one per line. TrackHive detects the carrier for each and shows all results in one view. You can mix USPS, FedEx, UPS, and DHL numbers in the same batch." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Use the Bulk Tracking section to paste up to 20 tracking numbers at once — one per line. TrackHive detects the carrier for each and shows a link to each carrier's official tracking page in one view. You can mix USPS, FedEx, UPS, and DHL numbers in the same batch." }
           },
           {
             "@type": "Question",
@@ -447,7 +447,7 @@
               Track 20 packages<br>in a single paste
             </h2>
             <p class="text-gray-500 text-lg leading-[1.7] mb-6">
-              Managing a stack of orders? Running an e-commerce store? Paste up to 20 tracking numbers — one per line — and see all statuses in one view. Mix carriers freely; we'll sort them out.
+              Managing a stack of orders? Running an e-commerce store? Paste up to 20 tracking numbers — one per line — and get every carrier identified with a link to its official tracking page. Mix carriers freely; we'll sort them out.
             </p>
             <ul class="space-y-3 mb-8" role="list">
               <li class="flex items-center gap-3 text-gray-600">
@@ -476,7 +476,7 @@
             <textarea
               id="bulk-input"
               aria-describedby="bulk-desc"
-              placeholder="9400111899223397557318&#10;1Z999AA10123456784&#10;449044304137821&#10;7489572457..."
+              placeholder="9400111899223397557317&#10;1Z999AA10123456784&#10;449044304137821&#10;7489572457..."
               rows="9"
               class="w-full px-4 py-3 bg-surface rounded-xl text-sm text-dark placeholder-gray-400 border border-gray-200 hover:border-gray-300 focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/15 resize-none font-mono leading-relaxed transition-colors"
               spellcheck="false"
@@ -522,8 +522,8 @@
             <div class="step-badge w-16 h-16 rounded-2xl flex items-center justify-center mb-5 relative z-10 shadow-card">
               <span class="font-display text-2xl font-bold text-white" aria-label="Step 3">3</span>
             </div>
-            <h3 class="font-display font-semibold text-xl text-dark mb-2">See live tracking</h3>
-            <p class="text-gray-500 leading-[1.7]">Get real-time status directly from the carrier — delivery date, scan history, and current location.</p>
+            <h3 class="font-display font-semibold text-xl text-dark mb-2">Open live tracking</h3>
+            <p class="text-gray-500 leading-[1.7]">One click opens the carrier's official tracking page with your number pre-filled — status, scan history, and delivery date straight from the source.</p>
           </div>
         </div>
       </div>
@@ -548,7 +548,7 @@
             <p class="text-xs text-gray-400 mb-4">United States Postal Service</p>
             <div class="bg-gray-50 rounded-xl p-3.5 mb-3 space-y-1">
               <p class="text-[11px] text-gray-500 font-semibold uppercase tracking-wider mb-2">Example formats</p>
-              <code class="text-xs text-brand block font-mono">9400 1118 9922 3397 5573 18</code>
+              <code class="text-xs text-brand block font-mono">9400 1118 9922 3397 5573 17</code>
               <code class="text-xs text-brand block font-mono">EA 123 456 789 US</code>
             </div>
             <p class="text-xs text-gray-500 leading-relaxed">Supports Priority Mail, First-Class, Express, Media Mail, and international.</p>
@@ -627,7 +627,7 @@
               Can I track multiple packages at once?
               <svg class="faq-chevron shrink-0 ml-4" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M4.5 6.75L9 11.25L13.5 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </summary>
-            <p class="px-6 pb-5 text-gray-500 leading-[1.7]">Yes! Use the Bulk Tracking section to paste up to 20 tracking numbers at once — one per line. TrackHive detects the carrier for each and shows all statuses in one view. You can mix USPS, FedEx, UPS, and DHL numbers in the same batch.</p>
+            <p class="px-6 pb-5 text-gray-500 leading-[1.7]">Yes! Use the Bulk Tracking section to paste up to 20 tracking numbers at once — one per line. TrackHive detects the carrier for each and shows a link to each carrier's official tracking page in one view. You can mix USPS, FedEx, UPS, and DHL numbers in the same batch.</p>
           </details>
 
           <details class="bg-surface rounded-2xl border border-gray-100 group">
@@ -993,7 +993,7 @@
       const extra = lines.length > 20
         ? `<p class="text-xs text-amber-500 text-center pt-1">Showing first 20 of ${lines.length} numbers.</p>` : '';
 
-      bulkResults.innerHTML = `<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} package${batch.length !== 1 ? 's' : ''} found:</p>${cards}${extra}`;
+      bulkResults.innerHTML = `<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} tracking number${batch.length!==1?'s':''}:</p>${cards}${extra}`;
       bulkResults.classList.remove('hidden');
     });
 
