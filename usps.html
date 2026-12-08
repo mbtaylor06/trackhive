@@ -959,12 +959,19 @@
         </div>
       </div>`;
     }
+    const AFFILIATE_STRIP = `<div class="fade-up mt-3 bg-white rounded-2xl border border-gray-100 px-5 py-4" style="animation-delay:120ms">
+        <p class="text-sm font-semibold text-dark">Worried about packages left at the door?</p>
+        <p class="text-sm text-gray-500 leading-relaxed mt-0.5">A lockable drop box or a doorbell camera keeps deliveries safer until you get home.</p>
+        <div class="flex flex-wrap gap-2 mt-3"><a href="https://www.amazon.com/s?k=lockable+package+delivery+box&amp;tag=trackhive-20" target="_blank" rel="sponsored nofollow noopener noreferrer" data-aff="lockbox" class="lift inline-flex items-center gap-1.5 bg-surface text-dark text-sm font-medium px-3.5 py-2 rounded-lg border border-gray-100 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Lockable package boxes <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="https://www.amazon.com/s?k=video+doorbell&amp;tag=trackhive-20" target="_blank" rel="sponsored nofollow noopener noreferrer" data-aff="doorbell" class="lift inline-flex items-center gap-1.5 bg-surface text-dark text-sm font-medium px-3.5 py-2 rounded-lg border border-gray-100 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Video doorbells <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="https://www.amazon.com/s?k=outdoor+security+camera&amp;tag=trackhive-20" target="_blank" rel="sponsored nofollow noopener noreferrer" data-aff="camera" class="lift inline-flex items-center gap-1.5 bg-surface text-dark text-sm font-medium px-3.5 py-2 rounded-lg border border-gray-100 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Outdoor security cameras <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+        <p class="text-[11px] text-gray-400 mt-3">Ad &middot; As an Amazon Associate, TrackHive earns from qualifying purchases.</p>
+      </div>`;
     let shownNum = null;
     function showDecoded(d) {
-      if (shownNum !== d.num) { trackResults.innerHTML = decoderCard(d); shownNum = d.num; }
+      if (shownNum !== d.num) { trackResults.innerHTML = decoderCard(d) + AFFILIATE_STRIP; shownNum = d.num; }
       trackResults.classList.remove('hidden');
     }
     function logEvent(name, params) { if (typeof gtag === 'function') gtag('event', name, params); }
+    trackResults.addEventListener('click', e => { const a = e.target.closest('[data-aff]'); if (a) logEvent('affiliate_click', { partner: 'amazon', item: a.dataset.aff, placement: 'decoder' }); });
     trackInput.addEventListener('input', () => {
       const v = trackInput.value.trim();
       if (!v) { carrierHint.textContent='Enter your tracking number above'; carrierHint.className='mt-3 text-sm text-gray-400 h-5'; trackResults.classList.add('hidden'); shownNum = null; return; }
