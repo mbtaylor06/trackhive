@@ -1269,6 +1269,14 @@
     const bulkInput   = document.getElementById('bulk-input');
     const bulkResults = document.getElementById('bulk-results');
 
+    const BULK_AFFILIATE = `<div class="fade-up !mt-4 bg-surface rounded-xl border border-gray-100 px-4 py-4" style="animation-delay:160ms">
+        <p class="text-sm font-semibold text-dark">Shipping orders every day?</p>
+        <p class="text-sm text-gray-500 leading-relaxed mt-0.5">ShipStation is shipping software for online sellers: print labels and follow every order's tracking across carriers from one dashboard.</p>
+        <a href="https://shipstation.sjv.io/bknW9B" target="_blank" rel="sponsored nofollow noopener noreferrer" data-aff="shipstation" class="lift inline-flex items-center gap-1.5 mt-3 bg-white text-dark text-sm font-medium px-3.5 py-2 rounded-lg border border-gray-200 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">See ShipStation <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 9.5L9.5 2.5M5 2.5H9.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="text-[11px] text-gray-400 mt-3">Ad &middot; TrackHive may earn a commission if you sign up through this link.</p>
+      </div>`;
+    bulkResults.addEventListener('click', e => { const a = e.target.closest('[data-aff]'); if (a) logEvent('affiliate_click', { partner: 'shipstation', item: a.dataset.aff, placement: 'bulk' }); });
+
     bulkBtn.addEventListener('click', () => {
       const lines = bulkInput.value
         .split('\n')
@@ -1291,7 +1299,7 @@
       const extra = lines.length > 20
         ? `<p class="text-xs text-amber-500 text-center pt-1">Showing first 20 of ${lines.length} numbers.</p>` : '';
 
-      bulkResults.innerHTML = `<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} tracking number${batch.length!==1?'s':''}:</p>${cards}${extra}`;
+      bulkResults.innerHTML = `<p class="text-xs text-gray-400 font-medium pb-1">${batch.length} tracking number${batch.length!==1?'s':''}:</p>${cards}${extra}${BULK_AFFILIATE}`;
       bulkResults.classList.remove('hidden');
     });
 
